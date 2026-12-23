@@ -73,7 +73,7 @@ If that API takes the key in the address instead of a header, add `--key-query a
 
 ## Read before you act on anything here
 
-Not betting advice. For adults, where betting is legal. A positive EV number is an estimate from other books' prices, not a promise. Arbitrage can fail: prices move, bets get limited or voided, and exchange fees are not included. Check every price at the source. If gambling is a problem for you, in the US call 1-800-GAMBLER.
+Not betting advice. For adults, where betting is legal. A positive EV number is an estimate from other books' prices, not a promise. Arbitrage can fail: prices move, bets get limited or voided, and exchange fees are not included. Check every price at the source. If gambling is a problem for you, in the US call 1-800-MY-RESET.
 
 Not affiliated with any sportsbook or pick'em app.
 
