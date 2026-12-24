@@ -39,6 +39,7 @@ SPORTS = [
     "basketball_nba", "americanfootball_nfl", "icehockey_nhl", "baseball_mlb",
     "basketball_ncaab", "americanfootball_ncaaf", "basketball_wnba", "soccer_epl",
     "soccer_usa_mls", "soccer_uefa_champs_league", "mma_mixed_martial_arts",
+    "tennis_atp", "tennis_wta",
 ]
 DEFAULT_PROP_MARKETS = {
     "basketball": "player_points",  # three markets pass PROP_LIMIT on a full NBA night
@@ -451,6 +452,20 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None  # a redirect must never carry the key somewhere else
 
 
+def _server_reason(error, key):
+    """The API's own words for a refusal (when the credits reset, which value is wrong)."""
+    try:
+        detail = json.loads(error.read(65536).decode("utf-8"))["detail"]
+        text = detail["message"] if isinstance(detail, dict) else detail
+        if not isinstance(text, str):
+            return ""
+    except Exception:  # no body, or another API's shape
+        return ""
+    if key:  # another API may echo it back
+        text = text.replace(key, "***").replace(urllib.parse.quote_plus(key), "***")
+    return " ".join(text.split())[:300]
+
+
 class ApiError(Exception):
     def __init__(self, status, message):
         super().__init__(message)
@@ -486,6 +501,8 @@ class Api:
                     403: "Refused: no credits left, or your plan does not include this.",
                     404: "This API has no such endpoint or sport.",
                     429: "Too many requests. Wait before refreshing."}.get(e.code, "The API answered with an error.")
+            if e.code in (400, 402, 403, 422, 429):
+                hint = _server_reason(e, self.key) or hint
             raise ApiError(e.code, "HTTP %d. %s" % (e.code, hint))
         except (urllib.error.URLError, OSError, ValueError) as e:
             # Never include the URL: it can hold the key.
@@ -535,7 +552,7 @@ class Screen:
             data, headers = self.api.get(path, params)
         except ApiError as e:
             # These statuses are refused before billing. Anything else may have been billed.
-            if not self.free and e.status in (400, 401, 403, 404, 422, 429):
+            if not self.free and e.status in (400, 401, 402, 403, 404, 422, 429):
                 self.budget.adjust(-cost)
             raise
         if not self.free:

@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import shutil
@@ -138,7 +139,7 @@ def test_spending(tmp_path):
     assert len(api.calls) == 1
 
 
-@pytest.mark.parametrize("status,spent", [(401, 0), (429, 0), (500, 3), (None, 3)])
+@pytest.mark.parametrize("status,spent", [(401, 0), (429, 0), (402, 0), (500, 3), (None, 3)])
 def test_failed_calls(tmp_path, status, spent):
     scr, _ = screen(tmp_path, error=status)
     with pytest.raises(s.ApiError):
@@ -338,3 +339,22 @@ def test_page_draws_every_view_of_a_loaded_board(tmp_path):
     out = run_page(tmp_path, 200, scr.state("basketball_nba"), check)
     for wanted in ("Loaded ", "Arbitrage", "prizepicks", "underdog", "read ", "unchanged "):
         assert wanted in out
+
+
+@pytest.mark.parametrize("status,body,shown", [
+    (403, {"detail": {"message": "Monthly credit limit reached (1,000 for free tier). Credits reset at X."}},
+     "Credits reset at X."),
+    (402, {"detail": {"message": "A payment is overdue."}}, "A payment is overdue."),
+    (400, {"detail": "Unknown market k3y"}, "Unknown market ***"),
+    (403, "not json", "no credits left"),
+])
+def test_a_refusal_shows_the_apis_own_reason_without_the_key(status, body, shown):
+    api = s.Api("https://parlay-api.com/v1", "k3y")
+
+    def refuse(request, timeout):
+        raw = body if isinstance(body, str) else json.dumps(body)
+        raise urllib.error.HTTPError("u", status, "no", {}, io.BytesIO(raw.encode()))
+    api.opener.open = refuse
+    with pytest.raises(s.ApiError) as err:
+        api.get("/sports/basketball_nba/odds", {})
+    assert shown in str(err.value) and "k3y" not in str(err.value)

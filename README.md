@@ -19,6 +19,8 @@ Or download the one file and run it with Python 3.9 or newer:
     curl -O https://raw.githubusercontent.com/JacobiusMakes/ev-arbitrage-screen/main/odds_screen.py
     python3 odds_screen.py
 
+On Windows, type `curl.exe` and `py` instead of `curl` and `python3`.
+
 With no key it starts in **demo mode** on the keyless [ParlayAPI](https://parlay-api.com) sandbox. Sandbox prices are fictional and cost nothing. The sandbox has one book per player, so for a filled props view use `--example`, which needs no network at all.
 
 ## Use your own key
@@ -30,6 +32,8 @@ Get a free key at https://parlay-api.com/signup (1,000 credits a month, no card)
 
 With uvx, add `--login` to the end of the uvx command.
 
+It opens on NBA. Pick another sport in the page, or start on one with `--sport americanfootball_nfl`. A sport with no upcoming games shows an empty list. `--help` lists all options.
+
 ## What it shows
 
 - **Best prices** per outcome for moneyline, spread and total, with every book's price one click away.
@@ -37,7 +41,7 @@ With uvx, add `--login` to the end of the uvx command.
 - **+EV**: prices that beat the consensus of at least three *other* fresh books (`--min-books`).
 - **Arbitrage** across books, with the stake split per 100.
 - **Props next to pick'em lines** (PrizePicks, Underdog and others when the API returns them): the sportsbooks' fair chance at the same line, or how far their main line is from the app's (one line per book, so a ladder of alternate lines does not outvote the others). Up to 150 comparisons per app are listed. Pick'em payouts depend on the entry, so no EV number is made up for them.
-- NBA loads player points by default, because one reply holds at most 10,000 rows. Pick other markets with `--prop-markets`; the page says so when a reply was cut.
+- NBA loads player points by default, because one reply holds at most 10,000 rows. A full NFL week of passing, rushing and receiving yards can pass that too. Pick other markets with `--prop-markets`; the page says so when a reply was cut.
 - **Two ages on a price:** how long ago it was read and, when that is more than a minute longer, how long it has been unchanged. A price read more than 180 seconds ago (`--stale`) is marked stale. A game line unchanged for more than 900 seconds (`--max-unchanged`) is labelled "left out". Neither counts in fair value, EV or arbitrage. The unchanged limit applies to game lines only; props show it but are judged by when they were read. A price the API gives no change time for has no unchanged age.
 - Dark and light, readable on a narrow screen.
 
@@ -52,6 +56,8 @@ Nothing is fetched with your key until you press Refresh (or turn auto refresh o
 | Moneyline only (`--markets h2h`), one region | 1 | 1,000 |
 | Moneyline, spread, total, one region (default) | 3 | 333 |
 | The same plus props | 6 | 166 |
+
+ParlayAPI does not charge for live odds or props of a sport with no upcoming or running games, from a day after its last game.
 
 `--budget` (default 1,000) is the most this program may use in a calendar month (UTC). It writes down each charge before the request is sent and will not send one that would pass the budget. The count is per computer and does not see what your other programs spend. At one refresh every 15 minutes, 3 credits each, 1,000 credits last about 83 hours of open screen.
 
@@ -79,7 +85,8 @@ Not affiliated with any sportsbook or pick'em app.
 
 ## Develop
 
-    python3 -m pip install pytest
-    python3 -m pytest tests
+    python3 -m venv .venv
+    .venv/bin/python -m pip install pytest
+    .venv/bin/python -m pytest tests
 
 MIT licence, see [LICENSE](LICENSE).
