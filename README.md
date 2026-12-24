@@ -89,4 +89,6 @@ Not affiliated with any sportsbook or pick'em app.
     .venv/bin/python -m pip install pytest
     .venv/bin/python -m pytest tests
 
+On Windows, use `py` for `python3` and `.venv\Scripts\python` for `.venv/bin/python`.
+
 MIT licence, see [LICENSE](LICENSE).

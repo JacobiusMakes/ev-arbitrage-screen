@@ -463,7 +463,10 @@ def _server_reason(error, key):
         return ""
     if key:  # another API may echo it back
         text = text.replace(key, "***").replace(urllib.parse.quote_plus(key), "***")
-    return " ".join(text.split())[:300]
+    text = " ".join(text.split())
+    if len(text) > 2000:  # cut between words: half a payment link is worse than none
+        text = text[:2000].rsplit(" ", 1)[0] + " ..."
+    return text
 
 
 class ApiError(Exception):
@@ -872,7 +875,7 @@ button,select{font:inherit;color:var(--ink);background:var(--card);border:1px so
 button{cursor:pointer}button.go{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
 button:disabled{opacity:.5;cursor:default}
 label{display:flex;gap:5px;align-items:center;color:var(--mute)}
-.note{padding:9px 12px;border-radius:8px;background:var(--warnbg);color:var(--warn);margin:0 0 10px}
+.note{padding:9px 12px;border-radius:8px;background:var(--warnbg);color:var(--warn);margin:0 0 10px;overflow-wrap:anywhere}
 .meter{color:var(--mute);margin:0 0 10px}
 progress{width:100%;height:6px}
 nav{display:flex;gap:4px;overflow-x:auto;margin-bottom:10px;border-bottom:1px solid var(--line)}
@@ -935,6 +938,9 @@ const when=t=>t?new Date(t*1000).toLocaleString([],{weekday:"short",hour:"numeri
 function quote(q){return el("div",null,el("span","price",am(q.decimal))," "+q.title,el("div","sub",ageTag(q),q.exchange?" exchange, fee not included":null))}
 function head(x){return[el("h2",null,x.game),el("div","sub",(MK[x.market]||nice(x.market))+(x.ways>2?" ("+x.ways+" way)":"")+" · "+when(x.start))]}
 function empty(t){return el("div","empty",t)}
+// Pricing and invoice links in a refusal can be clicked. Any other address stays text.
+function errorNote(t){return el("div","note",...t.split(/(https:\/\/(?:parlay-api\.com|invoice\.stripe\.com)\/\S*[^\s.,;:)])/).map((s,i)=>{
+ if(!(i%2))return s;const a=el("a",null,s);a.href=s;a.rel="noreferrer";a.target="_blank";return a}))}
 const VIEWS={
 best(b){if(!b.games.length)return empty("No upcoming games with prices for this sport.");
  const title=m=>(MK[m.market]||nice(m.market))+(m.ways>2?" ("+m.ways+" way)":"");
@@ -973,7 +979,7 @@ credits(){const u=S.budget;return el("div","card",el("h2",null,"Credits"),
 const NAMES={best:"Best prices",ev:"+EV",arbs:"Arbitrage",props:"Props",credits:"Credits"};
 function render(){if(!S)return;const u=S.budget,b=S.board;
  const notes=[];
- if(S.error)notes.push(el("div","note",S.error));
+ if(S.error)notes.push(errorNote(S.error));
  if(S.mode==="demo"){const a=el("a",null,"free key");a.href=SIGNUP;a.rel="noreferrer";a.target="_blank";
   notes.push(el("div","note","DEMO: fictional sandbox prices. For real ones get a ",a," and run with --login."))}
  if(S.mode==="example")notes.push(el("div","note","EXAMPLE: invented teams, players, books and prices. Nothing here is a real market."));

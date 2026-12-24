@@ -358,3 +358,31 @@ def test_a_refusal_shows_the_apis_own_reason_without_the_key(status, body, shown
     with pytest.raises(s.ApiError) as err:
         api.get("/sports/basketball_nba/odds", {})
     assert shown in str(err.value) and "k3y" not in str(err.value)
+
+
+def test_a_long_refusal_keeps_the_whole_payment_link():
+    link = "https://invoice.stripe.com/i/acct_x/live_" + "a1" * 150 + "?s=ap"
+    message = "API access is suspended: an invoice is unpaid. " * 6 + "Pay here: " + link
+    assert len(message) > 400
+    api = s.Api("https://parlay-api.com/v1", "k3y")
+
+    def refuse(request, timeout):
+        body = json.dumps({"detail": {"message": message}}).encode()
+        raise urllib.error.HTTPError("u", 402, "no", {}, io.BytesIO(body))
+    api.opener.open = refuse
+    with pytest.raises(s.ApiError) as err:
+        api.get("/sports/basketball_nba/odds", {})
+    assert str(err.value).endswith(link)
+
+
+@needs_node
+def test_page_links_only_the_apis_own_pricing_and_invoice_addresses(tmp_path):
+    error = ("HTTP 403. Prices: https://parlay-api.com/pricing. Pay: https://invoice.stripe.com/i/x?s=ap "
+             "not https://parlay-api.com.evil.example/x or https://other.example/y")
+    check = ('const n=seen.notes.children[0];console.log(JSON.stringify(n.children.filter(c=>c.href)'
+             '.map(c=>c.href)));console.log(text(n).replace(/ +/g," "))')
+    scr = s.Screen(None, s.Budget(10, tmp_path / "spent.json"), example=True)
+    scr.errors["basketball_nba"] = error
+    out = run_page(tmp_path, 200, scr.state("basketball_nba"), check).splitlines()
+    assert json.loads(out[0]) == ["https://parlay-api.com/pricing", "https://invoice.stripe.com/i/x?s=ap"]
+    assert "other.example/y" in out[1]
