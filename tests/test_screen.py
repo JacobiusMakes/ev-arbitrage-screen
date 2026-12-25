@@ -242,6 +242,26 @@ def test_a_long_unchanged_price_is_not_scored():
     assert leg["age"] == 5 and leg["unchanged"] == 340  # both ages reach the page
 
 
+def test_a_re_served_price_is_dated_by_its_own_stamp():
+    def game(unchanged, **extra):
+        again = book("b", -130, 110, age=1)
+        again["topped_up"] = True
+        again["markets"][0].update(last_update=iso(NOW - unchanged), **extra)
+        return s.analyse_game(event(book("a", 110, -130), again), NOW)
+    board, _, arbs = game(840)
+    assert arbs == []
+    assert [o["best"]["book"] for o in board["markets"][0]["outcomes"]] == ["a", "a"]
+    old = [q for o in board["markets"][0]["outcomes"] for q in o["quotes"] if q["book"] == "b"][0]
+    assert old["reserved"] and old["age"] == 840 and not old["fresh"]
+    assert game(30)[2]  # sent again but recent: still counts
+
+
+def test_an_older_side_dates_the_market():
+    one = book("b", -130, 110, age=2)
+    one["markets"][0].update(last_update=iso(NOW - 5), oldest_price_ms=int((NOW - 600) * 1000))
+    assert s.analyse_game(event(book("a", 110, -130), one), NOW)[2] == []
+
+
 def test_alternate_ladder_counts_as_one_book():
     rows = [prop("a", 20.5, -110, -110), prop("b", 20.5, -110, -110), prop("prizepicks", 21.5)]
     rows += [prop("ladder", line, price) for line, price in

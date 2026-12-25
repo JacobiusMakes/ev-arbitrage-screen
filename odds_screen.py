@@ -112,6 +112,15 @@ def _market_sets(event, market_key, fmt, now):
             stamp = parse_time(book.get("last_update") or market.get("last_update"))
             # Kept beside it: how long this market has shown the same price.
             changed = parse_time(market.get("last_update"))
+            oldest = parse_time(market.get("oldest_price_ms"))  # one side is older than the stamp
+            if oldest is not None:
+                changed = oldest if changed is None else min(changed, oldest)
+                stamp = stamp if stamp is None else min(stamp, changed)
+            # topped_up: the API sent the book's last price again, so the book's time is no proof
+            # that this price was read. Only the price's own stamp counts.
+            reserved = bool(book.get("topped_up"))
+            if reserved:
+                stamp = changed
             lines = {}
             for o in market.get("outcomes") or []:
                 name, dec = o.get("name"), to_decimal(o.get("price"), fmt)
@@ -137,6 +146,7 @@ def _market_sets(event, market_key, fmt, now):
                     "exchange": key in EXCHANGES,
                     "age": None if stamp is None else max(0, now - stamp),
                     "unchanged": None if changed is None else max(0, now - changed),
+                    "reserved": reserved,
                 }
             for line, quotes in lines.items():
                 if len(quotes) < 2:
@@ -931,7 +941,7 @@ const span=a=>a<90?Math.round(a)+" s":a<5400?Math.round(a/60)+" min":Math.round(
 // Two different ages: when the source was last read, and how long the price has been the same.
 function ageTag(q){const read=q.age==null?null:q.age+since(),same=q.unchanged==null?null:q.unchanged+since();
  const stale=read==null||read>S.stale_after,quiet=q.fresh===false&&!stale;
- let t=read==null?"age unknown":"read "+span(read)+" ago";
+ let t=read==null?"age unknown":q.reserved?"last price sent again, "+span(read)+" old":"read "+span(read)+" ago";
  if(same!=null&&read!=null&&same-read>60)t+=", unchanged "+span(same);
  return el("span","tag"+(stale||quiet?" warn":""),(stale?"stale, ":quiet?"left out, ":"")+t)}
 const when=t=>t?new Date(t*1000).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"}):"";
